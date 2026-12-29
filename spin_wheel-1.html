@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Wheel of Winners</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; text-align: center; background: #f0f2f5; margin: 0; padding: 10px; }
+  h1 { font-size: 24px; margin: 10px 0; }
+  #wheelContainer { position: relative; width: 100%; max-width: 500px; margin: 0 auto; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 50%; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+  #pointer { position: absolute; top: -5px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #c0392b; z-index: 10; }
+  button { padding: 14px 50px; font-size: 22px; background: #e74c3c; color: white; border: none; border-radius: 8px; cursor: pointer; margin: 15px; font-weight: bold; }
+  button:hover { background: #c0392b; }
+  button:disabled { background: #95a5a6; cursor: not-allowed; }
+  #result { font-size: 26px; font-weight: bold; color: #2c3e50; margin: 15px; min-height: 50px; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  #result.winner { color: #27ae60; animation: pulse 0.5s; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  textarea { width: 100%; max-width: 500px; height: 120px; margin: 10px auto; display: block; font-family: monospace; font-size: 12px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+  .info { font-size: 13px; color: #666; margin: 5px; }
+</style>
+</head>
+<body>
+<h1>Wheel of Winners</h1>
+<div id="wheelContainer">
+  <div id="pointer"></div>
+  <canvas id="wheel" width="600" height="600"></canvas>
+</div>
+<button id="spin">SPIN!</button>
+<div id="result">Tekan SPIN untuk mulai</div>
+<p class="info">Data (format: nomor. Nama) — edit lalu halaman akan update otomatis:</p>
+<textarea id="data">1. Lestari Hartono
+2. Dedi Hartono
+3. Dewi Wibowo
+4. Putri Wibowo
+5. Sinta Hartono
+6. Ratna Utomo
+7. Desi Pratama
+8. Lestari Pratama
+9. Lina Pratama
+10. Rudi Hidayat
+11. Joko Putra
+12. Nita Wibowo
+13. Putri Permana
+14. Eko Hartono
+15. Indah Santoso
+16. Joko Pratama
+17. Nita Permana
+18. Hari Putra
+19. Desi Rahman
+20. Maya Gunawan
+21. Iwan Kusuma
+22. Hendra Lestari
+23. Rudi Gunawan
+24. Yuni Wijaya
+25. Yuni Sari
+26. Desi Siregar
+27. Rudi Rahman
+28. Budi Putra
+29. Sari Sari
+30. Sari Rahman
+31. Hendra Sari
+32. Agus Rahman
+33. Maya Siregar
+34. Wati Pratama
+35. Ayu Rahman
+36. Hari Hartono
+37. Hendra Gunawan
+38. Lina Sari
+39. Nita Pratama
+40. Eko Wibowo
+41. Iwan Nugroho
+42. Yudi Rahman
+43. Wati Gunawan
+44. Hari Santoso
+45. Budi Gunawan
+46. Gunawan Wijaya
+47. Bambang Nasution
+48. Andi Setiawan
+49. Budi Wijaya
+50. Wati Susanto
+51. Gunawan Hidayat
+52. Eko Saputra
+53. Bambang Rahman
+54. Sinta Kusuma
+55. Gunawan Sari
+56. Bambang Kusuma
+57. Wati Setiawan
+58. Fajar Wibowo
+59. Indah Hartono
+60. Sari Permana
+61. Sari Putra
+62. Yudi Santoso
+63. Desi Wibowo
+64. Hari Lestari
+65. Yuni Saputra
+66. Nita Gunawan
+67. Sari Nugroho
+68. Fajar Kusuma
+69. Nita Gunawan
+70. Joko Permana
+71. Wati Putra
+72. Joko Siregar
+73. Ayu Kusuma
+74. Agus Wijaya
+75. Nita Hartono
+76. Yudi Permana
+77. Sari Saputra
+78. Fajar Hartono
+79. Indah Siregar
+80. Iwan Wibowo
+81. Gunawan Sari
+82. Rudi Lestari
+83. Andi Saputra
+84. Budi Saputra
+85. Nita Pratama
+86. Dewi Gunawan
+87. Budi Sari
+88. Fajar Nasution
+89. Indah Gunawan
+90. Dewi Setiawan
+91. Fajar Permana
+92. Sinta Wibowo
+93. Sinta Nugroho
+94. Sari Gunawan
+95. Yuni Utomo
+96. Sinta Hidayat
+97. Ayu Gunawan
+98. Indah Wijaya
+99. Nita Santoso
+100. Ratna Kusuma
+101. Rina Saputra
+102. Maya Hidayat
+103. Joko Pratama
+104. Desi Permana
+105. Hendra Utomo
+106. Ayu Sari
+107. Hari Rahman
+108. Wati Pratama
+109. Joko Gunawan
+110. Yudi Putra
+111. Wati Susanto
+112. Ayu Setiawan
+113. Lestari Lestari
+114. Ayu Putra
+115. Desi Nasution
+116. Ayu Utomo
+117. Rina Hidayat
+118. Desi Utomo
+119. Hendra Susanto
+120. Sinta Utomo
+121. Rina Hidayat
+122. Rudi Nugroho
+123. Gunawan Rahman
+124. Indah Wibowo
+125. Fajar Susanto
+126. Lestari Hartono
+127. Bambang Wibowo
+128. Dedi Nugroho
+129. Ayu Santoso
+130. Joko Gunawan
+131. Nita Nugroho
+132. Lestari Saputra
+133. Lina Saputra
+134. Sinta Saputra
+135. Yuni Susanto
+136. Yuni Kusuma
+137. Desi Sari
+138. Bambang Utomo
+139. Sari Sari
+140. Fajar Saputra
+141. Joko Sari
+142. Sinta Pratama
+143. Putri Gunawan
+144. Yudi Santoso
+145. Dewi Siregar
+146. Maya Siregar
+147. Wati Putra
+148. Tono Kusuma
+149. Yudi Setiawan
+150. Budi Permana
+151. Lina Hartono
+152. Fajar Susanto
+153. Desi Pratama
+154. Rina Santoso
+155. Bambang Putra
+156. Bambang Nugroho
+157. Ratna Siregar
+158. Joko Nugroho
+159. Lestari Lestari
+160. Sari Rahman
+161. Ratna Siregar
+162. Bambang Wibowo
+163. Indah Saputra
+164. Yudi Gunawan
+165. Nita Sari
+166. Lina Putra
+167. Agus Kusuma
+168. Indah Utomo
+169. Rudi Saputra
+170. Nita Permana
+171. Nita Santoso
+172. Yuni Wibowo
+173. Rina Kusuma
+174. Fajar Nasution
+175. Fajar Kusuma
+176. Fajar Putra
+177. Tono Nugroho
+178. Hendra Nugroho
+179. Dewi Rahman
+180. Indah Gunawan
+181. Hendra Kusuma
+182. Yudi Wibowo
+183. Yuni Hartono
+184. Iwan Nasution
+185. Andi Pratama
+186. Desi Setiawan
+187. Putri Saputra
+188. Yuni Wijaya
+189. Rina Siregar
+190. Maya Pratama
+191. Sinta Permana
+192. Andi Setiawan
+193. Budi Nugroho
+194. Hari Pratama
+195. Desi Setiawan
+196. Eko Utomo
+197. Yuni Sari
+198. Gunawan Setiawan
+199. Agus Hidayat
+200. Dewi Putra
+201. Rina Gunawan
+202. Wati Saputra
+203. Desi Hidayat
+204. Indah Lestari
+205. Nita Utomo
+206. Ratna Kusuma
+207. Nita Wijaya
+208. Lestari Kusuma
+209. Yuni Rahman
+210. Iwan Utomo
+211. Joko Gunawan
+212. Agus Putra
+213. Hendra Hartono
+214. Nita Nasution
+215. Lestari Siregar
+216. Gunawan Gunawan
+217. Rina Permana
+218. Indah Pratama
+219. Lina Putra
+220. Indah Sari
+221. Joko Gunawan
+222. Lina Kusuma
+223. Iwan Wijaya
+224. Budi Gunawan
+225. Sinta Pratama
+226. Desi Utomo
+227. Sinta Kusuma
+228. Agus Putra
+229. Joko Hidayat
+230. Gunawan Gunawan
+231. Sinta Gunawan
+232. Tono Santoso
+233. Sari Utomo
+234. Eko Nasution
+235. Lina Wijaya
+236. Maya Permana
+237. Dewi Susanto
+238. Budi Hidayat
+239. Putri Gunawan
+240. Putri Nugroho
+241. Lina Permana
+242. Wati Gunawan
+243. Nita Nasution
+244. Lina Siregar
+245. Lestari Rahman
+246. Budi Lestari
+247. Yudi Utomo
+248. Fajar Setiawan
+249. Nita Hidayat
+250. Bambang Utomo
+251. Andi Sari
+252. Agus Lestari
+253. Desi Hartono
+254. Nita Rahman
+255. Wati Rahman
+256. Hari Kusuma
+257. Fajar Permana
+258. Ratna Putra
+259. Lestari Rahman
+260. Budi Utomo
+261. Joko Kusuma
+262. Iwan Wijaya
+263. Lestari Lestari
+264. Rudi Hartono
+265. Hari Wibowo
+266. Tono Santoso
+267. Eko Kusuma
+268. Wati Rahman
+269. Rina Setiawan
+270. Wati Siregar
+271. Bambang Setiawan
+272. Maya Pratama
+273. Andi Susanto
+274. Yuni Nasution
+275. Ayu Wijaya
+276. Lestari Pratama
+277. Bambang Kusuma
+278. Rudi Setiawan
+279. Iwan Rahman
+280. Rudi Santoso
+281. Hari Wijaya
+282. Tono Pratama
+283. Sari Lestari
+284. Agus Nugroho
+285. Hendra Permana
+286. Lestari Lestari
+287. Andi Putra
+288. Rina Susanto
+289. Dewi Siregar
+290. Sari Siregar
+291. Gunawan Permana
+292. Yudi Gunawan
+293. Tono Utomo
+294. Yudi Nugroho
+295. Lestari Nasution
+296. Rina Nasution
+297. Gunawan Kusuma
+298. Ratna Hidayat
+299. Indah Permana
+300. Hari Wijaya
+301. Sari Putra
+302. Budi Gunawan
+303. Iwan Setiawan
+304. Wati Susanto
+305. Hendra Hidayat
+306. Dedi Rahman
+307. Wati Utomo
+308. Desi Putra
+309. Tono Lestari
+310. Budi Rahman
+311. Bambang Hartono
+312. Yudi Kusuma
+313. Lestari Nugroho
+314. Fajar Utomo
+315. Putri Gunawan
+316. Rina Saputra
+317. Bambang Sari
+318. Nita Permana
+319. Yuni Saputra
+320. Hendra Lestari
+321. Ayu Hartono
+322. Rudi Hidayat
+323. Yuni Wijaya
+324. Ratna Rahman
+325. Putri Putra
+326. Yuni Nugroho
+327. Tono Utomo
+328. Ayu Pratama
+329. Fajar Santoso
+330. Yuni Saputra
+331. Rudi Sari
+332. Joko Rahman
+333. Nita Wijaya
+334. Hari Hartono
+335. Agus Rahman
+336. Joko Permana
+337. Dedi Gunawan
+338. Rina Susanto
+339. Yuni Susanto
+340. Bambang Santoso
+341. Fajar Sari
+342. Maya Lestari
+343. Wati Hartono
+344. Rudi Saputra
+345. Fajar Kusuma
+346. Wati Setiawan
+347. Rudi Gunawan
+348. Ratna Lestari
+349. Iwan Utomo
+350. Agus Hartono
+351. Rudi Wibowo
+352. Rudi Pratama
+353. Hari Rahman
+354. Joko Permana
+355. Lina Nasution
+356. Lestari Hartono
+357. Rina Gunawan
+358. Fajar Putra
+359. Wati Rahman
+360. Joko Siregar
+361. Ayu Nasution
+362. Joko Pratama
+363. Yudi Gunawan
+364. Yudi Hartono
+365. Maya Hidayat
+366. Yudi Hartono
+367. Budi Santoso
+368. Dewi Nasution
+369. Bambang Hartono
+370. Eko Lestari
+371. Lestari Nugroho
+372. Andi Rahman
+373. Iwan Sari
+374. Rudi Lestari
+375. Rudi Susanto
+376. Tono Nugroho
+377. Eko Nasution
+378. Dedi Wijaya
+379. Dedi Siregar
+380. Iwan Saputra
+381. Andi Lestari
+382. Dedi Kusuma
+383. Dedi Putra
+384. Lestari Susanto
+385. Bambang Nugroho
+386. Hendra Hartono
+387. Sari Siregar
+388. Ratna Santoso
+389. Ayu Putra
+390. Lestari Santoso
+391. Yudi Nasution
+392. Putri Sari
+393. Putri Susanto
+394. Gunawan Wibowo
+395. Rudi Putra
+396. Budi Pratama
+397. Yuni Wijaya
+398. Budi Wibowo
+399. Sari Nugroho
+400. Ayu Rahman</textarea>
+
+<script>
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const resultDiv = document.getElementById('result');
+const dataArea = document.getElementById('data');
+const spinBtn = document.getElementById('spin');
+let entries = [];
+let currentAngle = 0;
+let spinning = false;
+
+function loadData() {
+  const text = dataArea.value.trim();
+  entries = text.split(/\n+/).map(line => {
+    line = line.trim();
+    if (!line) return null;
+    const match = line.match(/^(\d+)[.\s:]+(.*)$/);
+    if (match) {
+      return { num: match[1], name: match[2].trim() || 'Unknown' };
+    }
+    // fallback: first word is number
+    const parts = line.split(/\s+/);
+    if (parts[0] && /^\d+$/.test(parts[0])) {
+      return { num: parts[0], name: parts.slice(1).join(' ') || 'Unknown' };
+    }
+    return null;
+  }).filter(e => e && e.num);
+  if (entries.length === 0) {
+    resultDiv.textContent = 'Tidak ada data valid. Format: 1. Nama';
+  }
+}
+
+function drawWheel() {
+  const n = Math.max(entries.length, 1);
+  const slice = (2 * Math.PI) / n;
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const radius = Math.min(cx, cy) - 10;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < n; i++) {
+    const start = currentAngle + i * slice;
+    const end = start + slice;
+
+    // Slice
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = `hsl(${(i * 360 / n) % 360}, 65%, 55%)`;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Number text
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + slice / 2);
+    ctx.fillStyle = '#000';
+    ctx.font = n > 100 ? 'bold 10px Arial' : 'bold 14px Arial';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const num = entries[i] ? entries[i].num : (i + 1);
+    ctx.fillText(num, radius - 15, 0);
+    ctx.restore();
+  }
+
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, 30, 0, 2 * Math.PI);
+  ctx.fillStyle = '#333';
+  ctx.fill();
+}
+
+function spin() {
+  if (spinning || entries.length === 0) return;
+  spinning = true;
+  spinBtn.disabled = true;
+  resultDiv.textContent = 'Memutar...';
+  resultDiv.classList.remove('winner');
+
+  const duration = 5000 + Math.random() * 2000;
+  const startTime = performance.now();
+  const startAngle = currentAngle;
+  const totalRotation = (Math.PI * 12) + (Math.random() * Math.PI * 2); // 6+ full spins
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(1, elapsed / duration);
+    // Ease out cubic
+    const ease = 1 - Math.pow(1 - t, 3);
+    currentAngle = startAngle + totalRotation * ease;
+    drawWheel();
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      spinning = false;
+      spinBtn.disabled = false;
+      // Calculate winner
+      // Pointer is at top ( -PI/2 or 3PI/2 )
+      const n = entries.length;
+      const slice = (2 * Math.PI) / n;
+      // Normalize angle so that pointer (top) is reference
+      let normalized = (-currentAngle - Math.PI / 2) % (2 * Math.PI);
+      if (normalized < 0) normalized += 2 * Math.PI;
+      let index = Math.floor(normalized / slice);
+      index = index % n;
+      const winner = entries[index];
+      resultDiv.textContent = `Pemenang: Nomor ${winner.num} — ${winner.name}`;
+      resultDiv.classList.add('winner');
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+spinBtn.onclick = spin;
+dataArea.addEventListener('input', () => {
+  loadData();
+  drawWheel();
+});
+loadData();
+drawWheel();
+</script>
+</body>
+</html>
