@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Wheel of Winners</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; text-align: center; background: #f0f2f5; margin: 0; padding: 10px; }
+  h1 { font-size: 24px; margin: 10px 0; }
+  #wheelContainer { position: relative; width: 100%; max-width: 500px; margin: 0 auto; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 50%; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+  #pointer { position: absolute; top: -5px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #c0392b; z-index: 10; }
+  button { padding: 14px 50px; font-size: 22px; background: #e74c3c; color: white; border: none; border-radius: 8px; cursor: pointer; margin: 15px; font-weight: bold; }
+  button:hover { background: #c0392b; }
+  button:disabled { background: #95a5a6; cursor: not-allowed; }
+  #result { font-size: 26px; font-weight: bold; color: #2c3e50; margin: 15px; min-height: 50px; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  #result.winner { color: #27ae60; animation: pulse 0.5s; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  textarea { width: 100%; max-width: 500px; height: 120px; margin: 10px auto; display: block; font-family: monospace; font-size: 12px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+  .info { font-size: 13px; color: #666; margin: 5px; }
+  .sound-toggle { margin: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Wheel of Winners</h1>
+<div id="wheelContainer">
+  <div id="pointer"></div>
+  <canvas id="wheel" width="600" height="600"></canvas>
+</div>
+<button id="spin">SPIN!</button>
+<label class="sound-toggle"><input type="checkbox" id="soundOn" checked> Suara</label>
+<div id="result">Tekan SPIN untuk mulai</div>
+<p class="info">Data (format: nomor. Nama) — edit lalu halaman akan update otomatis:</p>
+<textarea id="data"></textarea>
+
+<script>
+// Sample data will be filled if empty
+const defaultData = `1. Budi Santoso
+2. Sinta Wijaya
+3. Andi Kusuma
+4. Dewi Pratama
+5. Rudi Saputra`;
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const resultDiv = document.getElementById('result');
+const dataArea = document.getElementById('data');
+const spinBtn = document.getElementById('spin');
+const soundOn = document.getElementById('soundOn');
+let entries = [];
+let currentAngle = 0;
+let spinning = false;
+let audioCtx = null;
+let spinOsc = null;
+let spinGain = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function startSpinSound() {
+  if (!soundOn.checked || !audioCtx) return;
+  stopSpinSound();
+  spinOsc = audioCtx.createOscillator();
+  spinGain = audioCtx.createGain();
+  spinOsc.type = 'sawtooth';
+  spinOsc.frequency.setValueAtTime(80, audioCtx.currentTime);
+  spinGain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  spinOsc.connect(spinGain);
+  spinGain.connect(audioCtx.destination);
+  spinOsc.start();
+}
+
+function updateSpinSound(speed) {
+  if (!spinOsc || !soundOn.checked) return;
+  // Higher pitch when spinning faster
+  const freq = 60 + speed * 200;
+  spinOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+}
+
+function stopSpinSound() {
+  if (spinOsc) {
+    try { spinOsc.stop(); } catch(e) {}
+    spinOsc = null;
+  }
+}
+
+function playWinSound() {
+  if (!soundOn.checked || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  // Nice "ding" sound
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(880, now);
+  osc.frequency.exponentialRampToValueAtTime(1320, now + 0.1);
+  gain.gain.setValueAtTime(0.3, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.6);
+
+  // Second higher ding
+  const osc2 = audioCtx.createOscillator();
+  const gain2 = audioCtx.createGain();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(1320, now + 0.15);
+  gain2.gain.setValueAtTime(0.2, now + 0.15);
+  gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+  osc2.connect(gain2);
+  gain2.connect(audioCtx.destination);
+  osc2.start(now + 0.15);
+  osc2.stop(now + 0.8);
+}
+
+function loadData() {
+  let text = dataArea.value.trim();
+  if (!text) {
+    text = defaultData;
+    dataArea.value = text;
+  }
+  entries = text.split(/\n+/).map(line => {
+    line = line.trim();
+    if (!line) return null;
+    const match = line.match(/^(\d+)[.\s:]+(.*)$/);
+    if (match) {
+      return { num: match[1], name: match[2].trim() || 'Unknown' };
+    }
+    const parts = line.split(/\s+/);
+    if (parts[0] && /^\d+$/.test(parts[0])) {
+      return { num: parts[0], name: parts.slice(1).join(' ') || 'Unknown' };
+    }
+    return null;
+  }).filter(e => e && e.num);
+  if (entries.length === 0) {
+    resultDiv.textContent = 'Tidak ada data valid. Format: 1. Nama';
+  }
+}
+
+function drawWheel() {
+  const n = Math.max(entries.length, 1);
+  const slice = (2 * Math.PI) / n;
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const radius = Math.min(cx, cy) - 10;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < n; i++) {
+    const start = currentAngle + i * slice;
+    const end = start + slice;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = `hsl(${(i * 360 / n) % 360}, 65%, 55%)`;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + slice / 2);
+    ctx.fillStyle = '#000';
+    ctx.font = n > 150 ? 'bold 9px Arial' : (n > 80 ? 'bold 11px Arial' : 'bold 14px Arial');
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const num = entries[i] ? entries[i].num : (i + 1);
+    ctx.fillText(num, radius - 12, 0);
+    ctx.restore();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 28, 0, 2 * Math.PI);
+  ctx.fillStyle = '#333';
+  ctx.fill();
+}
+
+function spin() {
+  if (spinning || entries.length === 0) return;
+  initAudio();
+  spinning = true;
+  spinBtn.disabled = true;
+  resultDiv.textContent = 'Memutar...';
+  resultDiv.classList.remove('winner');
+  startSpinSound();
+
+  const duration = 5500 + Math.random() * 2000;
+  const startTime = performance.now();
+  const startAngle = currentAngle;
+  const totalRotation = (Math.PI * 14) + (Math.random() * Math.PI * 2);
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(1, elapsed / duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const prevAngle = currentAngle;
+    currentAngle = startAngle + totalRotation * ease;
+    const speed = Math.abs(currentAngle - prevAngle);
+    updateSpinSound(speed * 10);
+    drawWheel();
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      spinning = false;
+      spinBtn.disabled = false;
+      stopSpinSound();
+      playWinSound();
+
+      const n = entries.length;
+      const slice = (2 * Math.PI) / n;
+      let normalized = (-currentAngle - Math.PI / 2) % (2 * Math.PI);
+      if (normalized < 0) normalized += 2 * Math.PI;
+      let index = Math.floor(normalized / slice) % n;
+      const winner = entries[index];
+      resultDiv.innerHTML = `<div style="font-size:18px;color:#555">Pemenang</div><div style="font-size:32px;margin:5px 0">Nomor ${winner.num}</div><div style="font-size:26px">${winner.name}</div>`;
+      resultDiv.classList.add('winner');
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+spinBtn.onclick = spin;
+dataArea.addEventListener('input', () => {
+  loadData();
+  drawWheel();
+});
+loadData();
+drawWheel();
+</script>
+</body>
+</html>
